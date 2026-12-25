@@ -1,0 +1,6 @@
+/bin/
+/dist/
+/.local/
+*.log
+__pycache__/
+.DS_Store

@@ -1,0 +1,22 @@
+[Unit]
+Description=Render relay (forwards Flamenco traffic to the Mac Studio agent)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=render-relay
+EnvironmentFile=/etc/render-relay/relay.env
+ExecStart=/usr/local/bin/render-relay
+Restart=always
+RestartSec=3
+# 每个传输中的文件占用一对连接，留足余量。
+LimitNOFILE=65536
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+# 监听 1024 以下端口时需要。
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+
+[Install]
+WantedBy=multi-user.target

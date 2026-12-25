@@ -18,7 +18,10 @@ import (
 type Config struct {
 	FlamencoURL string // e.g. http://127.0.0.1:8080
 	RendersDir  string
-	Logf        func(format string, args ...any)
+	// BlenderVersion is reported by the health endpoint so members can check
+	// that their Blender matches the render machine's.
+	BlenderVersion string
+	Logf           func(format string, args ...any)
 }
 
 // New builds the handler served over the tunnel.
@@ -62,7 +65,7 @@ func New(cfg Config) (http.Handler, error) {
 	mux := http.NewServeMux()
 	mux.Handle(renders.Prefix, rh)
 	mux.HandleFunc("/_agent/healthz", func(w http.ResponseWriter, r *http.Request) {
-		st := map[string]any{"agent": "ok", "flamenco": "ok"}
+		st := map[string]any{"agent": "ok", "flamenco": "ok", "blender": cfg.BlenderVersion}
 		code := http.StatusOK
 		resp, err := http.Get(target.String() + "/api/v3/version")
 		if err != nil {

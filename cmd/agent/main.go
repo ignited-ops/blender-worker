@@ -9,6 +9,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"strings"
 	"syscall"
@@ -25,11 +26,32 @@ func envOr(key, def string) string {
 	return def
 }
 
+// blenderVersion returns e.g. "5.3.1", or "" when it cannot be determined.
+func blenderVersion(bin string) string {
+	if bin == "" {
+		return ""
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, bin, "--version").Output()
+	if err != nil {
+		log.Printf("cannot read Blender version from %s: %v", bin, err)
+		return ""
+	}
+	for _, line := range strings.Split(string(out), "\n") {
+		if rest, ok := strings.CutPrefix(strings.TrimSpace(line), "Blender "); ok {
+			return strings.Fields(rest)[0]
+		}
+	}
+	return ""
+}
+
 func main() {
 	relay := flag.String("relay", envOr("AGENT_RELAY_URL", ""), "relay address, e.g. http://render-relay.example.internal:8080")
 	tokenFile := flag.String("token-file", envOr("AGENT_TOKEN_FILE", ""), "file holding the agent token (or set AGENT_TOKEN)")
 	flamenco := flag.String("flamenco", envOr("AGENT_FLAMENCO_URL", "http://127.0.0.1:8080"), "local Flamenco Manager address")
 	rendersDir := flag.String("renders", envOr("AGENT_RENDERS_DIR", "/Users/Shared/flamenco/renders"), "render output directory to publish read-only")
+	blender := flag.String("blender", envOr("AGENT_BLENDER_BIN", ""), "Blender executable; its version is reported to members (optional)")
 	conns := flag.Int("conns", 8, "idle connections to keep parked on the relay")
 	flag.Parse()
 
@@ -45,7 +67,11 @@ func main() {
 		log.Fatal("--relay and a token (AGENT_TOKEN or --token-file) are required")
 	}
 
-	handler, err := agentserver.New(agentserver.Config{FlamencoURL: *flamenco, RendersDir: *rendersDir})
+	handler, err := agentserver.New(agentserver.Config{
+		FlamencoURL:    *flamenco,
+		RendersDir:     *rendersDir,
+		BlenderVersion: blenderVersion(*blender),
+	})
 	if err != nil {
 		log.Fatal(err)
 	}

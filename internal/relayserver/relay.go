@@ -136,6 +136,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case r.URL.Path == tunnel.Path:
 		// Agent connections authenticate with the token, not the allow list.
 		s.mux.ServeHTTP(lw, r)
+	case r.URL.Path == "/_relay/healthz" && client.IsLoopback():
+		// Lets the administrator check the tunnel from the relay host itself.
+		s.mux.ServeHTTP(lw, r)
 	case !s.allowed(client):
 		http.Error(lw, "forbidden: your network is not allowed to use this relay", http.StatusForbidden)
 	default:

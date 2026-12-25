@@ -1,0 +1,23 @@
+docs/admin-guide.md
+  s_e2e9a1b63b7723::t_967f6b7bec5d84 1-148
+docs/member-guide.md
+  s_e2e9a1b63b7723::t_967f6b7bec5d84 1-99
+README.md
+  s_e2e9a1b63b7723::t_967f6b7bec5d84 2-104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.57-trip",
+  "base_commit_sha": "85983a0f9c5dcd1890e63fe7c30c0137c9483931",
+  "prompts": {},
+  "sessions": {
+    "s_e2e9a1b63b7723": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9ff19421-ac9d-4ab2-8d36-9f3b0a280b19",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "wyijun <wyijun@trip.com>"
+    }
+  }
+}

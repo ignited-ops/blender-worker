@@ -1,0 +1,64 @@
+deploy/macstudio/install.sh
+  s_e2e9a1b63b7723::t_0741a38f5da176 166,172,193-195,200
+  s_e2e9a1b63b7723::t_5030b70f57b2fe 1-40,43-51,53,55-165,167-171,173-188,191-192,196-199,201-228
+  s_e2e9a1b63b7723::t_487fe19671bf87 189-190
+  s_e2e9a1b63b7723::t_683a0dbefcefa2 41-42,52,54
+blender/preflight.py
+  s_e2e9a1b63b7723::t_3753a5736cc2df 1-191
+internal/agentserver/agent.go
+  s_e2e9a1b63b7723::t_487fe19671bf87 21-23,68
+  s_e2e9a1b63b7723::t_3753a5736cc2df 24
+smoke/run.sh
+  s_e2e9a1b63b7723::t_39da734c7dfc8e 1-68
+smoke/submit.py
+  s_e2e9a1b63b7723::t_39da734c7dfc8e 1-178
+scripts/cleanup-renders.sh
+  s_e2e9a1b63b7723::t_007119e690fd6e 1-47
+dev/local-down.sh
+  s_e2e9a1b63b7723::t_9e7ad8770e5ecc 1-10
+deploy/macstudio/uninstall.sh
+  s_e2e9a1b63b7723::t_5030b70f57b2fe 1-11
+smoke/make_scene.py
+  s_e2e9a1b63b7723::t_3753a5736cc2df 1-75
+deploy/relay/install.sh
+  s_e2e9a1b63b7723::t_0741a38f5da176 1-76
+.gitignore
+  s_e2e9a1b63b7723::t_5030b70f57b2fe 7
+dev/local-up.sh
+  s_e2e9a1b63b7723::t_9e7ad8770e5ecc 1-79
+scripts/doctor.sh
+  s_e2e9a1b63b7723::t_487fe19671bf87 66-73
+  s_e2e9a1b63b7723::t_683a0dbefcefa2 89
+  s_e2e9a1b63b7723::t_a0abe8b87345a7 1-65,74-88,90-178
+deploy/relay/render-relay.service
+  s_e2e9a1b63b7723::t_0741a38f5da176 1-22
+deploy/macstudio/studio.env.example
+  s_e2e9a1b63b7723::t_683a0dbefcefa2 19-21
+  s_e2e9a1b63b7723::t_5030b70f57b2fe 1-18,22-32
+internal/e2e/e2e_test.go
+  s_e2e9a1b63b7723::t_487fe19671bf87 317-319
+scripts/fetch-renders.sh
+  s_e2e9a1b63b7723::t_a0abe8b87345a7 23-25
+  s_e2e9a1b63b7723::t_8b2198e3152950 34
+  s_e2e9a1b63b7723::t_007119e690fd6e 1-22,26-33,35-69
+cmd/agent/main.go
+  s_e2e9a1b63b7723::t_487fe19671bf87 12,29-48,54,70-74
+internal/relayserver/relay.go
+  s_e2e9a1b63b7723::t_487fe19671bf87 139-141
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.57-trip",
+  "base_commit_sha": "0cda4545c6de8804ed01b66a41a2cfb7a430faa5",
+  "prompts": {},
+  "sessions": {
+    "s_e2e9a1b63b7723": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9ff19421-ac9d-4ab2-8d36-9f3b0a280b19",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "wyijun <wyijun@trip.com>"
+    }
+  }
+}

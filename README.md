@@ -60,7 +60,7 @@ make dist
 
 在一台 Mac 上同时扮演中转服务器和 Mac Studio，全部只监听 `127.0.0.1`，文件都放在仓库的 `.local/` 里。
 
-1. 下载 Flamenco 的 macOS arm64 压缩包，解压到 `.local/flamenco/`，使 `.local/flamenco/flamenco-manager` 存在。
+1. 下载 Flamenco 的 macOS arm64 压缩包，解压到 `.local/flamenco/`，使 `.local/flamenco/flamenco-manager` 存在。然后执行 `xattr -dr com.apple.quarantine .local/flamenco` 去掉隔离标记，否则程序会被系统终止。
 2. 安装 FFmpeg（`brew install ffmpeg`）。
 3. 启动、自检、跑冒烟测试：
 
@@ -88,7 +88,68 @@ dev/local-down.sh
 |---|---|
 | relay 和 agent 的转发：200 MB 上传、并发、流式响应、WebSocket 升级、断线重连、密钥和网段校验 | 已由 `make test` 验证 |
 | 下载页面、zip 打包、断点续传、取回脚本、清理脚本 | 已在本机验证 |
-| Mac Studio 安装脚本和 launchd 服务注册、自检脚本 | 已在本机用替身 Flamenco 程序验证 |
+| Mac Studio 安装脚本和 launchd 服务注册、自检脚本 | 已在本机验证（服务注册用的是替身 Flamenco 程序） |
+| 提交前检查、冒烟场景生成 | 已用 Blender 5.3.1 验证 |
+| 真实 Flamenco 3.9.3 经由 relay 和 agent：插件式上传（Shaman）、提交、排队、Cycles Metal GPU 渲染 3 帧、取回 | 已在本机验证 |
+| 安装脚本生成的 Flamenco 配置文件 | 已用 Flamenco 3.9.3 验证，无警告 |
+| FFmpeg 合成预览视频 | **未验证**，本机验证时 FFmpeg 尚未装好 |
+| 安装脚本里的 Flamenco 下载地址 | **未验证**，公司网络访问不了官网；下载失败时用 `FLAMENCO_ARCHIVE` 指定本地压缩包 |
+| 中转服务器的安装脚本和 systemd 服务 |
+| `deploy/macstudio` | Mac Studio 的安装脚本，注册 launchd 常驻服务 |
+| `scripts/doctor.sh` | 自检，分成员、Mac Studio、中转服务器三种角色 |
+| `scripts/fetch-renders.sh` | 成员取回成片，支持断点续传 |
+| `scripts/cleanup-renders.sh` | 清理过期渲染结果 |
+| `blender/preflight.py` | 提交前检查，在 Blender 里运行 |
+| `smoke/` | 3 帧冒烟测试：提交、渲染、合成、取回 |
+| `dev/` | 本机联调脚本 |
+
+## 构建和测试
+
+需要 Go 1.22 或更新版本，没有第三方依赖。
+
+```bash
+make test
+```
+
+```bash
+make dist
+```
+
+`make dist` 生成 `dist/relay-linux-amd64`、`dist/relay-linux-arm64` 和 `dist/agent-darwin-arm64`。部署时把整个仓库连同 `dist/` 拷到目标机器，目标机器不需要安装 Go。
+
+## 本机联调
+
+在一台 Mac 上同时扮演中转服务器和 Mac Studio，全部只监听 `127.0.0.1`，文件都放在仓库的 `.local/` 里。
+
+1. 下载 Flamenco 的 macOS arm64 压缩包，解压到 `.local/flamenco/`，使 `.local/flamenco/flamenco-manager` 存在。然后执行 `xattr -dr com.apple.quarantine .local/flamenco` 去掉隔离标记，否则程序会被系统终止。
+2. 安装 FFmpeg（`brew install ffmpeg`）。
+3. 启动、自检、跑冒烟测试：
+
+```bash
+dev/local-up.sh
+```
+
+```bash
+scripts/doctor.sh member http://127.0.0.1:18080
+```
+
+```bash
+RENDER_ROOT="$PWD/.local/storage/renders" smoke/run.sh http://127.0.0.1:18080
+```
+
+```bash
+dev/local-down.sh
+```
+
+没有 Flamenco 时 `dev/local-up.sh` 只启动 relay 和 agent，可以验证转发和下载页面。
+
+## 验证状态
+
+| 内容 | 状态 |
+|---|---|
+| relay 和 agent 的转发：200 MB 上传、并发、流式响应、WebSocket 升级、断线重连、密钥和网段校验 | 已由 `make test` 验证 |
+| 下载页面、zip 打包、断点续传、取回脚本、清理脚本 | 已在本机验证 |
+| Mac Studio 安装脚本和 launchd 服务注册、自检脚本 | 已在本机验证（服务注册用的是替身 Flamenco 程序） |
 | 提交前检查、冒烟场景生成 | 已用 Blender 5.3.1 验证 |
 | 生成的 Flamenco 配置文件、`smoke/submit.py` 对 Flamenco 接口的调用 | **未用真实 Flamenco 验证**，按官方文档和接口约定编写 |
 | 中转服务器的安装脚本（Linux、systemd） | **未在真实服务器上运行过** |

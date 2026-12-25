@@ -24,7 +24,7 @@ ENV_FILE="${STUDIO_ENV:-$HERE/studio.env}"
 
 : "${RELAY_URL:?studio.env 里缺少 RELAY_URL}"
 : "${AGENT_TOKEN:?studio.env 里缺少 AGENT_TOKEN}"
-FLAMENCO_VERSION="${FLAMENCO_VERSION:-3.7}"
+FLAMENCO_VERSION="${FLAMENCO_VERSION:-3.9.3}"
 FLAMENCO_ARCHIVE="${FLAMENCO_ARCHIVE:-}"
 BLENDER_BIN="${BLENDER_BIN:-/Applications/Blender.app/Contents/MacOS/Blender}"
 STORAGE_DIR="${STORAGE_DIR:-/Users/Shared/flamenco}"

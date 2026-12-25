@@ -314,8 +314,9 @@ func TestAllowList(t *testing.T) {
 	if code, _ := get(t, ts.URL+"/"); code != http.StatusForbidden {
 		t.Fatalf("loopback should be denied, got %d", code)
 	}
-	if code, _ := get(t, ts.URL+"/_relay/healthz"); code != http.StatusForbidden {
-		t.Fatalf("healthz should be denied too, got %d", code)
+	// The health endpoint alone is readable from the relay host itself.
+	if code, _ := get(t, ts.URL+"/_relay/healthz"); code != http.StatusServiceUnavailable {
+		t.Fatalf("healthz from loopback: got %d", code)
 	}
 	// Spoofed X-Forwarded-For must not help when the option is off.
 	req, _ := http.NewRequest("GET", ts.URL+"/", nil)

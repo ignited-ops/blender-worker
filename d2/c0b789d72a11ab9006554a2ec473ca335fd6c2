@@ -1,0 +1,40 @@
+cmd/relay/main.go
+  s_e2e9a1b63b7723::t_dabc9908aaf25a 1-72
+Makefile
+  s_e2e9a1b63b7723::t_4db4fce040123f 1-18
+internal/renders/renders.go
+  s_e2e9a1b63b7723::t_fc417e7b0ef3a4 1-273
+internal/e2e/e2e_test.go
+  s_e2e9a1b63b7723::t_4ffce38d5c7784 1-403
+.gitignore
+  s_e2e9a1b63b7723::t_499f2024176a91 1-6
+internal/tunnel/pool.go
+  s_e2e9a1b63b7723::t_fe6b7d89deeed6 1-197
+internal/relayserver/relay.go
+  s_e2e9a1b63b7723::t_5c95f0efa7ed7a 1-5,7-215,217-223
+  s_e2e9a1b63b7723::t_6560f62c85295e 6,216
+internal/agentserver/agent.go
+  s_e2e9a1b63b7723::t_dabc9908aaf25a 1-84
+cmd/agent/main.go
+  s_e2e9a1b63b7723::t_dabc9908aaf25a 1-77
+internal/tunnel/dialer.go
+  s_e2e9a1b63b7723::t_d0e6a29a5d349e 1-265
+go.mod
+  s_e2e9a1b63b7723::t_499f2024176a91 1-3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.57-trip",
+  "base_commit_sha": "d2c0b789d72a11ab9006554a2ec473ca335fd6c2",
+  "prompts": {},
+  "sessions": {
+    "s_e2e9a1b63b7723": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9ff19421-ac9d-4ab2-8d36-9f3b0a280b19",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "wyijun <wyijun@trip.com>"
+    }
+  }
+}

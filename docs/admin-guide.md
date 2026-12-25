@@ -24,7 +24,9 @@ make dist
 
 把整个仓库（包括 `dist/`）拷到中转服务器和 Mac Studio。
 
-公司网络可能下载不了 Flamenco。在能上网的机器上到 <https://flamenco.blender.org/download/> 下载 macOS arm64 的压缩包，一起拷到 Mac Studio。
+公司网络可能下载不了 Flamenco。在能上网的机器上到 <https://flamenco.blender.org/download/> 下载 macOS arm64 的压缩包，一起拷到 Mac Studio。Flamenco 的 macOS 版不自带 FFmpeg，需要另外安装。
+
+Flamenco 的 macOS 版没有经过 Apple 公证。用浏览器下载的压缩包带有系统的隔离标记，程序一启动就会被系统终止。安装脚本在解压后会去掉 Flamenco 目录的隔离标记，这等于让系统跳过对它的安全检查，请只使用从官网下载的压缩包。
 
 ## 第 2 步：中转服务器
 
@@ -115,10 +117,10 @@ scripts/doctor.sh member http://<中转地址>:8080
 smoke/run.sh http://<中转地址>:8080
 ```
 
-3. 在 Flamenco 面板里打开这个任务的渲染日志，查找 `Metal`，确认用的是 GPU。
+3. 确认用的是 GPU：`scripts/doctor.sh studio` 的 GPU 一项应当通过。渲染日志里不会写明用的是哪种设备，所以不能靠日志判断。
 4. 按原方案文档第六节，用两个真实项目试跑：两台 MacBook 提交后都合盖，两个任务仍然依次完成；调高优先级后急活能插队；取消自己的任务不影响别人。
 
-冒烟测试的提交脚本没有用真实 Flamenco 验证过。如果它在提交这一步报错，而成员用 Blender 插件能正常提交，说明问题在脚本，不在部署。
+冒烟测试的提交脚本模拟的是 Blender 插件的上传和提交过程，已用 Flamenco 3.9.3 验证。换用其他版本的 Flamenco 后，如果它在提交这一步报错，而成员用 Blender 插件能正常提交，说明问题在脚本，不在部署。
 
 ## 日常维护
 

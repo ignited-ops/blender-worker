@@ -62,7 +62,7 @@ echo "结果在渲染机上的位置：$RENDER_ROOT/$RESULT_DIR"
 echo "浏览器查看：${RELAY%/}/_renders/$RESULT_DIR/"
 if [ "$ok" = 1 ]; then
   printf '\033[32m冒烟测试通过。\033[0m\n'
-  echo "要确认用的是 GPU：在 Flamenco 面板打开这个任务的渲染日志，查找 Metal 字样。"
+  echo "要确认渲染机用的是 GPU：在渲染机上运行 scripts/doctor.sh studio，看 GPU 一项。"
 else
   printf '\033[31m冒烟测试没有通过。\033[0m\n'; exit 1
 fi

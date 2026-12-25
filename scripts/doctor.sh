@@ -138,9 +138,22 @@ role_studio() {
   else
     warn "没有设置自动登录：重启后要有人登录，服务才会启动" "系统设置 → 用户与群组 → 自动登录"
   fi
-  echo
-  echo "GPU：请在 Blender → 偏好设置 → 系统 → Cycles 渲染设备里确认选了 Metal 并勾选了 GPU。"
-  echo "      这项设置无法从脚本可靠地读取，跑一次 smoke/run.sh 可以从渲染日志里核对。"
+
+  head1 "GPU"
+  # 读取当前账户的 Blender 偏好设置。Worker 用同一个账户运行，所以看到的是同一份设置。
+  local dev
+  dev="$("$bin" -b --python-expr "
+import bpy
+p = bpy.context.preferences.addons['cycles'].preferences
+p.get_devices()
+used = [d.name for d in p.devices if d.use and d.type != 'CPU']
+print('CYCLES_DEVICE', p.compute_device_type, '|', ', '.join(used))
+" 2>/dev/null | sed -n 's/^CYCLES_DEVICE //p')"
+  case "$dev" in
+    "METAL | "?*) pass "Cycles 使用 Metal GPU：${dev#METAL | }" ;;
+    "") warn "读不到 Blender 的 Cycles 设备设置" "打开 Blender → 偏好设置 → 系统 → Cycles 渲染设备，确认选了 Metal 并勾选了 GPU" ;;
+    *) fail "Cycles 没有启用 GPU（当前：${dev%% |*}）" "打开 Blender → 偏好设置 → 系统 → Cycles 渲染设备，选 Metal 并勾选 GPU。必须用运行服务的这个账户设置" ;;
+  esac
 }
 
 role_relay() {

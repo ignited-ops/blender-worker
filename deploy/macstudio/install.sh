@@ -40,6 +40,11 @@ AGENTS_DIR="$HOME/Library/LaunchAgents"
 SERVICE_PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 # 手动下载的 FFmpeg 可以放在任意目录，通过 FFMPEG_DIR 加入服务的 PATH。
 [ -z "${FFMPEG_DIR:-}" ] || SERVICE_PATH="$FFMPEG_DIR:$SERVICE_PATH"
+# 常驻服务不会继承终端的 PATH。FFmpeg 装在别处（例如 ~/.local/bin）时，
+# 把它所在的目录加进服务的 PATH，否则 Worker 找不到它。
+if ! PATH="$SERVICE_PATH" command -v ffmpeg >/dev/null && command -v ffmpeg >/dev/null; then
+  SERVICE_PATH="$(dirname "$(command -v ffmpeg)"):$SERVICE_PATH"
+fi
 
 # ---------------------------------------------------------------- 1. 依赖
 say "检查 Blender"

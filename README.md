@@ -88,11 +88,11 @@ dev/local-down.sh
 |---|---|
 | relay 和 agent 的转发：200 MB 上传、并发、流式响应、WebSocket 升级、断线重连、密钥和网段校验 | 已由 `make test` 验证 |
 | 下载页面、zip 打包、断点续传、取回脚本、清理脚本 | 已在本机验证 |
-| Mac Studio 安装脚本和 launchd 服务注册、自检脚本 | 已在本机验证（服务注册用的是替身 Flamenco 程序） |
+| Mac Studio 安装脚本：以 launchd 常驻服务运行真实 Flamenco，自检全部通过，冒烟测试通过，Manager 被强制终止后自动重启 | 已在本机验证 |
 | 提交前检查、冒烟场景生成 | 已用 Blender 5.3.1 验证 |
 | 真实 Flamenco 3.9.3 经由 relay 和 agent：插件式上传（Shaman）、提交、排队、Cycles Metal GPU 渲染 3 帧、取回 | 已在本机验证 |
 | 安装脚本生成的 Flamenco 配置文件 | 已用 Flamenco 3.9.3 验证，无警告 |
-| FFmpeg 合成预览视频 | **未验证**，本机验证时 FFmpeg 尚未装好 |
+| FFmpeg 合成预览视频，并通过下载页面取回 | 已在本机验证（FFmpeg 9.0） |
 | 安装脚本里的 Flamenco 下载地址 | **未验证**，公司网络访问不了官网；下载失败时用 `FLAMENCO_ARCHIVE` 指定本地压缩包 |
 | 中转服务器的安装脚本和 systemd 服务 |
 | `deploy/macstudio` | Mac Studio 的安装脚本，注册 launchd 常驻服务 |

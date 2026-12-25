@@ -86,11 +86,14 @@ role_studio() {
   local port="${MANAGER_PORT:-8080}" storage="${STORAGE_DIR:-/Users/Shared/flamenco}"
   local bin="${BLENDER_BIN:-/Applications/Blender.app/Contents/MacOS/Blender}"
   local prefix="${LABEL_PREFIX_OVERRIDE:-com.ignited.render}"
-  local svcpath="${FFMPEG_DIR:+$FFMPEG_DIR:}/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+  # 以 Worker 服务实际使用的 PATH 为准，它不继承终端的 PATH。
+  local svcpath
+  svcpath="$(/usr/libexec/PlistBuddy -c 'Print :EnvironmentVariables:PATH' "$HOME/Library/LaunchAgents/$prefix.worker.plist" 2>/dev/null)"
+  [ -n "$svcpath" ] || svcpath="${FFMPEG_DIR:+$FFMPEG_DIR:}/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
 
   head1 "软件"
   if [ -x "$bin" ]; then pass "Blender $(blender_version "$bin")（成员的主次版本要与此一致）"; else fail "找不到 Blender：$bin"; fi
-  if PATH="$svcpath" command -v ffmpeg >/dev/null; then pass "FFmpeg 已安装"; else fail "没有 FFmpeg，预览视频无法生成" "brew install ffmpeg"; fi
+  if PATH="$svcpath" command -v ffmpeg >/dev/null; then pass "FFmpeg 已安装"; else fail "Worker 服务的 PATH 里找不到 FFmpeg，预览视频无法生成" "安装 FFmpeg 后重跑 deploy/macstudio/install.sh"; fi
 
   head1 "常驻服务"
   local name

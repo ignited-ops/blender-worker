@@ -1,0 +1,197 @@
+/* 看板页面。颜色和尺寸都取自 src/lib/theme.ts 里的变量。 */
+
+.page {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: var(--s5) var(--s4) var(--s7);
+}
+
+.content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s4);
+}
+
+.attention {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+}
+
+/* 每台 blender worker 一张卡片：屏幕够宽就并排几列，放不下就一列；卡片各自按内容定高度 */
+.workers {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+    align-items: start;
+    gap: var(--s4);
+}
+
+.workers > * {
+    min-width: 0;
+}
+
+/* ---- 一台 blender worker ---- */
+
+.heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2);
+    min-width: 0;
+}
+
+.name {
+    font-size: var(--text-lg);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.slug {
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+}
+
+.links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+}
+
+.body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s4);
+    padding: var(--s4);
+}
+
+.facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+    gap: var(--s3) var(--s5);
+}
+
+.fact dt {
+    color: var(--text-2);
+    font-size: var(--text-sm);
+}
+
+.fact dd {
+    overflow-wrap: anywhere;
+}
+
+/* ---- 任务 ---- */
+
+.listTitle {
+    margin-bottom: var(--s1);
+    font-size: var(--text-md);
+    font-weight: 600;
+}
+
+.job,
+.recent {
+    padding: var(--s2) 0;
+    border-top: 1px solid var(--border);
+}
+
+.job {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s1);
+}
+
+.jobTop {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--s2);
+}
+
+.jobName {
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.jobLink {
+    color: var(--text);
+    text-decoration: none;
+}
+
+.jobLink:hover {
+    color: var(--accent);
+    text-decoration: underline;
+}
+
+.jobMeta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--s3);
+    color: var(--text-2);
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+}
+
+.recent {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s1) var(--s3);
+}
+
+.recentSide {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s1) var(--s3);
+    color: var(--text-2);
+    font-size: var(--text-sm);
+}
+
+/* “另有 N 个任务”：点开显示其余的任务 */
+.more {
+    padding: var(--s2) 0;
+    border-top: 1px solid var(--border);
+    color: var(--text-2);
+    font-size: var(--text-sm);
+    cursor: pointer;
+}
+
+/* “没有任务”“离线，最后在线……”这类一句话的说明 */
+.quiet {
+    color: var(--text-2);
+}
+
+/* ---- 如何接入 ---- */
+
+.joinSummary {
+    padding: var(--s3) var(--s4);
+    cursor: pointer;
+}
+
+.joinTitle {
+    display: inline;
+    font-size: var(--text-lg);
+    font-weight: 600;
+}
+
+/* 两段说明：放得下就并排，放不下就上下排 */
+.guide {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    gap: var(--s4) var(--s5);
+    padding: var(--s4);
+}
+
+.joinSummary + .guide {
+    border-top: 1px solid var(--border);
+}
+
+.guideItem {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    min-width: 0;
+}

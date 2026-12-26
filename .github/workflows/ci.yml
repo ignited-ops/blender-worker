@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    name: server (Python ${{ matrix.python-version }})
+    # 开发和测试都是在 macOS 上做的，安装脚本的测试也只在 macOS 上运行
+    runs-on: macos-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 安装 uv 和 Python
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          # 和生成 uv.lock 时用的版本一致
+          version: "0.11.0"
+          python-version: ${{ matrix.python-version }}
+
+      - name: 安装依赖
+        run: uv sync --locked
+
+      - name: 代码规范
+        run: |
+          uv run ruff check .
+          uv run black --check .
+          uv run isort --check-only .
+
+      - name: 测试
+        run: uv run pytest
+
+  board:
+    name: 看板前端
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 类型检查、代码规范、排版和单元测试
+        run: npm run ci:verify
+
+      - name: 构建
+        run: npm run build
+
+  image:
+    name: server 镜像
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 构建
+        run: docker build -t blender-worker-server .
+
+      - name: 启动容器并探活
+        run: |
+          # 这里的口令只是占位：容器只在这个任务里存在，也没有任何 blender worker 会连上来
+          docker run -d --name bw -p 8080:8080 \
+            -e BW_ALLOW=127.0.0.1/32 \
+            -e BW_TOKEN=placeholder-for-ci-only \
+            blender-worker-server
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/healthz; then
+              echo
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs bw
+          exit 1

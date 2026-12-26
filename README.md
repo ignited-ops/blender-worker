@@ -1,5 +1,8 @@
 # blender-worker
 
+[![CI](https://github.com/ignited-ops/blender-worker/actions/workflows/ci.yml/badge.svg)](https://github.com/ignited-ops/blender-worker/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 团队成员（或者替他们干活的 AI agent）在自己的机器上提交 Blender 渲染任务，交给共用的渲染机去渲染。文件传完就可以关机，渲染完再取回结果。
 
 渲染队列用的是 Blender 官方的 [Flamenco](https://flamenco.blender.org/)。这个仓库解决一种常见的网络限制：提交任务的机器访问不了渲染机，服务器也访问不了它，只有渲染机能主动往外连。
@@ -57,7 +60,7 @@ server 只转发流量，不存文件，也不用数据库，1–2 核、1–2 G
 ### 最简单的启动方式
 
 ```bash
-git clone <本仓库地址> blender-worker
+git clone https://github.com/ignited-ops/blender-worker.git
 cd blender-worker
 cp .env.example .env
 ```
@@ -89,9 +92,10 @@ docker run -d --name blender-worker-server --restart unless-stopped \
 
 容器里的配置全部来自环境变量，上面用 `--env-file .env` 把同一份 `.env` 交给 Docker，至少要有 `BW_ALLOW` 和 `BW_TOKEN`。Docker 会原样读取每一行等号后面的内容，不会去掉引号，所以这份 `.env` 里的值不要加引号。换端口加 `-e PORT=18080`。
 
-有两点要注意：
+有三点要注意：
 
-- **实例数填 1。** blender worker 的名单放在 server 进程的内存里，每个实例各有一份。开多个实例时转发仍然能用（daemon 会给每个实例都建好连接），但刚扩容或某个实例刚重启时，各实例看到的名单可能短暂不一致，看板和选机结果会跟着跳。一个实例足够承担转发。
+- **只开一个容器。** blender worker 的名单放在 server 进程的内存里，每个进程各有一份。开多个进程或多个实例时转发仍然能用（daemon 会给每一个都建好连接），但刚扩容或其中一个刚重启时，各自看到的名单可能短暂不一致，看板和选机结果会跟着跳。一个进程足够承担转发。
+- **server 看到的来源地址要是真实的。** 谁能访问，全靠 `BW_ALLOW` 按来源地址判断。上面用的是 `--network host`（Linux 上可用），server 看到的就是访问者的地址。改用端口映射（`-p 8080:8080`）时，在 Docker Desktop、rootless 模式等环境里，来源地址可能变成 Docker 自己的地址，网段限制就不起作用了。拒绝访问的提示里会写出 server 看到的地址，可以用它来确认；不对的话，在前面放一层反向代理，并设置 `BW_TRUST_FORWARDED_FOR`。
 - **前面的网关要支持 WebSocket**，并且不能限制请求体大小和时长。详见[网关和 HTTPS](#网关和-https)。
 
 存活探测用 `GET /healthz`：它只回答 `OK`，不受 `BW_ALLOW` 限制，适合给负载均衡和容器平台用。镜像里已经配好了 `HEALTHCHECK`。
@@ -274,7 +278,7 @@ curl -fsSL http://<server 地址>/_dl/install-skill.sh | BW_SKILLS_DIR=~/my-agen
 
 再运行一次就是升级。Skill 里没有口令，只有一份说明（`SKILL.md`）和两个只用 Python 标准库的脚本。
 
-装好之后直接对 agent 说话就行：
+装好之后直接对 agent 说话就行。Skill 的说明要求 agent：只要是渲染 Blender 工程，就提交给渲染机，不在本机用 Blender 命令行（`blender -b`）渲染；只有你明确要求在本机渲染，或者渲染服务用不了并且你同意时才例外。
 
 | 对 agent 说 | 它会做什么 |
 |---|---|
@@ -386,7 +390,7 @@ npm run build
 PORT=3000 BW_API_BASE=http://<server 地址> npm run start
 ```
 
-构建、配置和发布的细节见 [web/README.md](web/README.md)。前端用 `https://` 访问时，server 也必须是 `https://`，否则浏览器会拦截请求。
+构建、配置和运行的细节见 [web/README.md](web/README.md)。前端用 `https://` 访问时，server 也必须是 `https://`，否则浏览器会拦截请求。
 
 ### 看板数据接口
 
@@ -574,7 +578,7 @@ PORT=13000 BW_API_BASE=http://127.0.0.1:18080 npm run dev
 | 命令 | 测什么 |
 |---|---|
 | `uv run pytest` | server、daemon、Skill 的脚本、安装脚本、自检脚本和启动脚本的自动化测试。daemon 和 server 之间走真实的网络连接，Flamenco 用替身。本机装了 Blender 时，提交前检查会用真的 Blender 跑 |
-| `cd web && npm run ci:verify` | 看板前端的类型检查、代码规范和单元测试 |
+| `cd web && npm run ci:verify` | 看板前端的类型检查、代码规范、格式和单元测试 |
 | `smoke/run.sh <地址>` | 用真实的 Flamenco 和 Blender 走一遍：检查、上传、提交、渲染、合成预览视频、取回、核对画面。提交用的就是 Skill 里的脚本 |
 | `smoke/run.sh <地址> --addon` | 同上，但改用 Flamenco 官方的 Blender 插件来上传和提交。插件装在临时目录里，不动本机的 Blender 设置 |
 
@@ -588,7 +592,7 @@ PORT=13000 BW_API_BASE=http://127.0.0.1:18080 npm run dev
 |---|---|
 | 转发、自动登记、离线和重连、重名、口令、网段限制、多台 blender worker | 自动化测试，Python 3.12 和 3.13 上都通过 |
 | 看板数据和 server 自带的看板页面 | 自动化测试；另外对着两台模拟的 blender worker 和真实的 Flamenco 看过，任务进度随渲染更新 |
-| 单独部署的看板前端 | 类型检查、代码规范和单元测试；另外做了正式构建并启动，在浏览器里对着运行中的 server 看过：任务进度、320 到 1440 像素宽度下的排版、server 停掉和重启时的提示与自动恢复 |
+| 单独部署的看板前端 | 类型检查、代码规范、排版和单元测试，Node.js 22 和 24 上都通过；另外做了正式构建并启动，在浏览器里对着运行中的 server 看过：任务进度、320 到 1440 像素宽度下的排版、server 停掉和重启时的提示与自动恢复 |
 | Flamenco Worker 被标成 error 后自动恢复 | 自动化测试；另外在真实的 Flamenco 上演练过：让两台同时出现这种情况，daemon 带自动唤醒的那一台十秒左右就接着渲染，不带的那一台一直停着，换上新的 daemon 后也恢复了 |
 | Skill 的脚本：检查、选机、上传、提交、查进度、取回 | 自动化测试，系统自带的 Python 3.9 上也跑过；提交前检查用真的 Blender 跑过 |
 | Skill 的下载和一行安装 | 自动化测试；另外对着运行中的 server 实际安装并使用过 |
@@ -612,7 +616,7 @@ PORT=13000 BW_API_BASE=http://127.0.0.1:18080 npm run dev
 | 网关或反向代理 | 是否支持 WebSocket，对请求大小和时长的限制。部署后跑一遍冒烟测试就能知道 |
 | 安装脚本注册常驻服务 | 生成的服务配置检查过格式，但这一版脚本没有在真机上实际注册过常驻服务，也没有做过重启恢复的测试。自检脚本的 blender-worker 角色因此也没有实际跑过 |
 | 在 Blender 界面里点击插件 | 插件的连接和提交是用脚本调用的，走的是同一段插件代码，但没有在界面上点过 |
-| 真实的 agent 按 Skill 的说明操作 | 脚本的每条路径都测过，但“agent 读了说明之后会不会照着问用户”取决于 agent 本身，没有成规模地试过 |
+| 真实的 agent 按 Skill 的说明操作 | 脚本的每条路径都测过，但 agent 读了说明之后会不会照做取决于 agent 本身。只用一种 agent 试过两次：渲染服务正常时，它用 Skill 提交了任务，有两台 blender worker 时先问了用户用哪一台；渲染服务连不上时，它停下来问用户，没有改成在本机渲染。没有成规模地试过，也没有在别的 agent 上试过 |
 | 跨机器提交 | 测试里 agent worker、server 和 blender worker 都在同一台机器上 |
 | macOS 以外的 blender worker | 安装脚本只支持 macOS；daemon 本身不限系统，但没有在别的系统上试过 |
 | 几个 GB 的工程文件、长时间运行 | 测试用的都是小场景 |
@@ -648,7 +652,7 @@ PORT=13000 BW_API_BASE=http://127.0.0.1:18080 npm run dev
 | `deploy/blender-worker/` | blender worker 的安装脚本、卸载脚本和配置样例 |
 | `skill/blender-render/` | 给 agent 的 Skill：说明（`SKILL.md`）、提交脚本（`scripts/render.py`）和提交前检查（`scripts/preflight.py`） |
 | `scripts/doctor.sh` | 三个角色的自检 |
-| `web/` | 单独部署的看板前端（TypeScript），可选 |
+| `web/` | 单独部署的看板前端（TypeScript、Next.js），可选 |
 | `smoke/` | 冒烟测试 |
 | `dev/` | 本机联调脚本 |
 | `tests/` | 自动化测试 |

@@ -1,7 +1,31 @@
-/bin/
-/dist/
+# 本机联调用的文件（Flamenco 安装包、口令、日志）
 /.local/
-*.log
+/data/
+
+# Python
 __pycache__/
+*.py[cod]
+.venv/
+.venv*/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# 前端
+web/node_modules/
+web/.next/
+web/build/
+web/coverage/
+
+# 含口令的配置
+/.env
+.env.local
+deploy/blender-worker/daemon.env
+
+*.log
 .DS_Store
-deploy/macstudio/studio.env
+
+# Claude 预览用的本机配置
+/.claude/

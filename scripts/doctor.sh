@@ -1,194 +1,279 @@
 #!/bin/bash
-# 自检：逐项检查并给出下一步。任何一项失败时退出码非 0。
+# 自检：逐项检查，并告诉你下一步怎么办。有任何一项失败时退出码非 0。
 #
 # 用法：
-#   doctor.sh member <中转服务器地址>   在成员的 MacBook 上运行
-#   doctor.sh studio                    在 Mac Studio 上运行（读取 deploy/macstudio/studio.env）
-#   doctor.sh relay                     在中转服务器上运行
+#   doctor.sh agent-worker <地址>     在提交渲染任务的机器（agent worker）上运行。
+#                                     <地址> 是 server 的地址；只想查某一台 blender worker 时带上 /w/<名字>
+#   doctor.sh blender-worker [目录]   在 blender worker 上运行。[目录] 是安装目录，默认 ~/blender-worker
+#   doctor.sh server [地址]           检查 server，默认 http://127.0.0.1:8080
 set -uo pipefail
 
-HERE="$(cd "$(dirname "$0")" && pwd)"
-REPO="$(cd "$HERE/.." && pwd)"
 FAILS=0; WARNS=0
+if [ -t 1 ]; then C_OK=$'\033[32m'; C_BAD=$'\033[31m'; C_WARN=$'\033[33m'; C_B=$'\033[1m'; C_0=$'\033[0m'
+else C_OK=""; C_BAD=""; C_WARN=""; C_B=""; C_0=""; fi
 
-pass() { printf '  \033[32m通过\033[0m  %s\n' "$*"; }
-fail() { printf '  \033[31m失败\033[0m  %s\n' "$1"; [ $# -gt 1 ] && printf '        → %s\n' "$2"; FAILS=$((FAILS + 1)); }
-warn() { printf '  \033[33m注意\033[0m  %s\n' "$1"; [ $# -gt 1 ] && printf '        → %s\n' "$2"; WARNS=$((WARNS + 1)); }
-head1() { printf '\n\033[1m%s\033[0m\n' "$*"; }
+pass()  { printf '  %s通过%s  %s\n' "$C_OK" "$C_0" "$1"; }
+fail()  { printf '  %s失败%s  %s\n' "$C_BAD" "$C_0" "$1"; [ $# -lt 2 ] || printf '        → %s\n' "$2"; FAILS=$((FAILS + 1)); }
+warn()  { printf '  %s注意%s  %s\n' "$C_WARN" "$C_0" "$1"; [ $# -lt 2 ] || printf '        → %s\n' "$2"; WARNS=$((WARNS + 1)); }
+head1() { printf '\n%s%s%s\n' "$C_B" "$*" "$C_0"; }
+usage() { sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 
 host_of() { printf '%s' "$1" | sed -E 's#^[a-z]+://##; s#[:/].*$##'; }
-# 访问内网的中转服务器或本机时不经过上网代理。
+# server 和本机的服务都是内网地址，访问它们不经过上网代理。
 http_code() { curl --noproxy "$(host_of "$1")" -s -o /dev/null -m 8 -w '%{http_code}' "$1" 2>/dev/null || true; }
 http_body() { curl --noproxy "$(host_of "$1")" -s -m 8 "$1" 2>/dev/null || true; }
 
-blender_version() { # 输出 主.次，例如 5.3
-  "$1" --version 2>/dev/null | sed -n 's/^Blender \([0-9]*\.[0-9]*\).*/\1/p' | head -1
+# 本项目的接口返回的 JSON 结构是固定的，用 sed 取几个字段就够了，不依赖别的工具。
+json_str()  { printf '%s' "$1" | sed -nE 's/.*"'"$2"'" *: *"([^"]*)".*/\1/p' | head -1; }
+json_bool() { printf '%s' "$1" | sed -nE 's/.*"'"$2"'" *: *(true|false).*/\1/p' | head -1; }
+worker_objects() { printf '%s' "$1" | grep -o '{"slug":[^}]*}' || true; }
+problems_of() { # 配置问题清单，一行一条
+  printf '%s' "$1" | sed -nE 's/.*"problems" *: *\[([^]]*)\].*/\1/p' | sed 's/^"//; s/"$//; s/", *"/\
+/g' | sed '/^$/d'
 }
 
-check_relay_reachable() { # url
-  local url="${1%/}" code
-  code="$(http_code "$url/_relay/healthz")"
-  case "$code" in
-    200) pass "能访问中转服务器，Mac Studio 已连接" ;;
-    503) fail "能访问中转服务器，但 Mac Studio 没有连接上来" "请管理员在 Mac Studio 上运行 doctor.sh studio" ;;
-    403) fail "中转服务器拒绝了这台机器所在的网段" "请管理员把你的网段加到中转服务器的 --allow 里" ;;
-    000|"") fail "连不上中转服务器 $url" "确认连着公司内网或 VPN；仍不通时请 IT 放行到该服务器端口的访问" ;;
-    *) fail "中转服务器返回了意外的状态 $code" "服务器前面可能有网关拦截，请把这个状态码发给管理员" ;;
-  esac
-  [ "$code" = 200 ]
+blender_minor() { "$1" --version 2>/dev/null | sed -n 's/^Blender \([0-9]*\.[0-9]*\).*/\1/p' | head -1; }
+
+show_problems() { # healthz 的内容
+  local line
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    fail "server 的配置有问题：$line" "改正 server 的环境变量后重启它"
+  done <<EOF_PROBLEMS
+$(problems_of "$1")
+EOF_PROBLEMS
 }
 
-check_chain() { # url：整条链路 成员 → 中转 → agent → Flamenco
-  local url="${1%/}" code ver
-  code="$(http_code "$url/_agent/healthz")"
-  if [ "$code" = 200 ]; then
-    ver="$(http_body "$url/api/v3/version" | sed -n 's/.*"version"[^"]*"\([^"]*\)".*/\1/p')"
-    pass "整条链路畅通，Flamenco 版本 ${ver:-未知}"
-  elif [ "$code" = 503 ]; then
-    fail "Mac Studio 已连接，但上面的 Flamenco Manager 没有响应" "请管理员查看 Mac Studio 的 ~/Library/Logs/render/manager.log"
+# ---------------------------------------------------------------- agent worker
+check_chain() { # 一台 blender worker 的整条链路：server 地址 名字 显示名 是否在线
+  local server="$1" slug="$2" name="$3" online="$4" url="$1/w/$2"
+  if [ "$online" != true ]; then
+    fail "$slug（$name）没有连上 server" "请管那台机器的人在上面运行 bash ~/blender-worker/doctor.sh blender-worker"; return
+  fi
+  local health ver code
+  code="$(http_code "$url/_worker/healthz")"
+  if [ "$code" = 403 ]; then
+    fail "server 不放行这台机器所在的网段，访问不了 $slug" "请部署 server 的人把你的网段加进 BW_ALLOW"; return
+  fi
+  health="$(http_body "$url/_worker/healthz")"
+  if [ "$(json_str "$health" daemon)" != ok ]; then
+    fail "经由 server 访问 $slug 失败" "稍等几秒再试；一直不行就请管那台机器的人看 daemon 的日志"; return
+  elif [ "$(json_str "$health" flamenco)" = up ]; then
+    ver="$(json_str "$health" flamenco_version)"
+    pass "$slug（$name）在线，整条链路是通的，Flamenco 版本 ${ver:-未知}"
   else
-    fail "经由中转服务器访问 Mac Studio 失败（状态 $code）"
+    fail "$slug 连着，但它上面的 Flamenco 没有响应" "请管那台机器的人在上面运行 bash ~/blender-worker/doctor.sh blender-worker"; return
   fi
   code="$(http_code "$url/_renders/")"
-  [ "$code" = 200 ] && pass "下载页面可用：$url/_renders/" || fail "下载页面不可用（状态 $code）"
-}
+  if [ "$code" = 200 ]; then pass "$slug 的渲染结果页面打得开：$url/_renders/"; else fail "$slug 的渲染结果页面打不开（状态 $code）"; fi
 
-role_member() {
-  local url="${1:-}"
-  [ -n "$url" ] || { echo "用法：doctor.sh member <中转服务器地址>" >&2; exit 2; }
-  head1 "网络"
-  if check_relay_reachable "$url"; then check_chain "$url"; fi
-
-  head1 "Blender"
-  local bin="/Applications/Blender.app/Contents/MacOS/Blender" v sv
-  if [ -x "$bin" ]; then
-    v="$(blender_version "$bin")"
-    sv="$(http_body "${url%/}/_agent/healthz" | sed -n 's/.*"blender":"\([0-9]*\.[0-9]*\).*/\1/p')"
-    if [ -z "$sv" ]; then
-      warn "读不到 Mac Studio 的 Blender 版本" "请和管理员确认它也是 $v.x（主次版本必须一致）"
-    elif [ "$sv" = "$v" ]; then
-      pass "和 Mac Studio 的 Blender 主次版本一致（$sv）"
-    else
-      fail "Mac Studio 的 Blender 是 $sv，本机是 $v" "主次版本必须一致，否则可能丢内容或打不开文件"
-    fi
+  local theirs
+  theirs="$(json_str "$health" blender | sed -n 's/^\([0-9]*\.[0-9]*\).*/\1/p')"
+  if [ -z "$MY_BLENDER" ]; then
+    [ -z "$theirs" ] || echo "        $slug 用的是 Blender $theirs"
+  elif [ -z "$theirs" ]; then
+    warn "读不到 $slug 的 Blender 版本" "确认它也是 $MY_BLENDER.x：主次版本要一致"
+  elif [ "$theirs" = "$MY_BLENDER" ]; then
+    pass "$slug 的 Blender 主次版本和本机一致（$MY_BLENDER）"; MATCHED=$((MATCHED + 1))
   else
-    fail "没有在 /Applications 找到 Blender" "安装和团队一致的版本"
+    warn "$slug 的 Blender 是 $theirs，本机是 $MY_BLENDER" "主次版本不一致时可能丢内容或打不开文件，这台不适合渲染本机的工程"
   fi
-  echo
-  echo "成员的 MacBook 不需要安装 FFmpeg 或 Flamenco。"
 }
 
-role_studio() {
-  local env="${STUDIO_ENV:-$REPO/deploy/macstudio/studio.env}"
-  [ -f "$env" ] || { echo "找不到 $env，请先完成 deploy/macstudio/install.sh" >&2; exit 2; }
-  # shellcheck disable=SC1090
-  . "$env"
-  local port="${MANAGER_PORT:-8080}" storage="${STORAGE_DIR:-/Users/Shared/flamenco}"
-  local bin="${BLENDER_BIN:-/Applications/Blender.app/Contents/MacOS/Blender}"
-  local prefix="${LABEL_PREFIX_OVERRIDE:-com.ignited.render}"
-  # 以 Worker 服务实际使用的 PATH 为准，它不继承终端的 PATH。
-  local svcpath
-  svcpath="$(/usr/libexec/PlistBuddy -c 'Print :EnvironmentVariables:PATH' "$HOME/Library/LaunchAgents/$prefix.worker.plist" 2>/dev/null)"
-  [ -n "$svcpath" ] || svcpath="${FFMPEG_DIR:+$FFMPEG_DIR:}/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+role_agent_worker() {
+  local url="${1:-}"
+  [ -n "$url" ] || usage
+  url="${url%/}"
+  local server="$url" slug=""
+  case "$url" in */w/*) server="${url%%/w/*}"; slug="${url#*/w/}"; slug="${slug%%/*}" ;; esac
 
-  head1 "软件"
-  if [ -x "$bin" ]; then pass "Blender $(blender_version "$bin")（成员的主次版本要与此一致）"; else fail "找不到 Blender：$bin"; fi
-  if PATH="$svcpath" command -v ffmpeg >/dev/null; then pass "FFmpeg 已安装"; else fail "Worker 服务的 PATH 里找不到 FFmpeg，预览视频无法生成" "安装 FFmpeg 后重跑 deploy/macstudio/install.sh"; fi
+  head1 "到 server 的网络"
+  local code body
+  code="$(http_code "$server/_relay/healthz")"
+  body="$(http_body "$server/_relay/healthz")"
+  case "$code" in
+    200|503) pass "访问得到 server：$server" ;;
+    403) fail "server 不放行这台机器所在的网段（$(printf '%s' "$body" | head -1)）" "请部署 server 的人把你的网段加进 BW_ALLOW"; return ;;
+    000|"") fail "连不上 server：$server" "确认连着公司内网或 VPN，地址和端口没有写错"; return ;;
+    *) fail "server 返回了意外的状态 $code" "server 前面的网关可能拦了请求，把这个状态码发给部署 server 的人"; return ;;
+  esac
+  show_problems "$body"
+
+  head1 "本机的 Blender"
+  local bin="${BLENDER_BIN:-/Applications/Blender.app/Contents/MacOS/Blender}"
+  MY_BLENDER=""; MATCHED=0
+  if [ -x "$bin" ]; then
+    MY_BLENDER="$(blender_minor "$bin")"
+    pass "Blender $MY_BLENDER：$bin"
+  else
+    warn "没有找到本机的 Blender：$bin" "只提交现成的工程文件可以不装；装在别处时用 BLENDER_BIN 指出来"
+  fi
+
+  head1 "blender worker"
+  local objects object o_slug o_name o_online total=0 found=0 names=""
+  objects="$(worker_objects "$body")"
+  if [ -z "$objects" ]; then
+    fail "还没有 blender worker 连上 server" "在渲染用的机器上运行安装脚本，它的 daemon 连上后就能用：$server/_relay/"
+    return
+  fi
+  while IFS= read -r object; do
+    o_slug="$(json_str "$object" slug)"; o_name="$(json_str "$object" name)"; o_online="$(json_bool "$object" online)"
+    total=$((total + 1)); names="$names $o_slug"
+    if [ -n "$slug" ] && [ "$o_slug" != "$slug" ]; then continue; fi
+    found=$((found + 1))
+    check_chain "$server" "$o_slug" "$o_name" "$o_online"
+  done <<EOF_WORKERS
+$objects
+EOF_WORKERS
+  if [ "$found" = 0 ]; then
+    fail "server 上没有叫 $slug 的 blender worker" "现在有：$names"
+    return
+  fi
+  if [ -n "$MY_BLENDER" ] && [ "$MATCHED" = 0 ]; then
+    fail "没有一台在线的 blender worker 和本机的 Blender $MY_BLENDER 主次版本一致" "换用版本一致的 Blender，或请管渲染机的人装上同一个版本"
+  fi
+
+  echo
+  echo "任务进度和各台的状态：$server/_relay/"
+  echo "让 AI agent 提交渲染：curl -fsSL $server/_dl/install-skill.sh | bash"
+  echo "用 Blender 里的 Flamenco 插件提交：Manager URL 填 $server/w/<名字>（上面列出的名字之一）"
+  echo "这台机器不需要安装 FFmpeg 或 Flamenco。"
+}
+
+# ---------------------------------------------------------------- blender worker
+role_blender_worker() {
+  local home="${1:-${BW_HOME:-$HOME/blender-worker}}"
+  local env="$home/daemon.env"
+  [ -f "$env" ] || { echo "找不到 $env。先运行 install.sh；装在别的目录时把那个目录作为参数传进来。" >&2; exit 2; }
+  conf() { sed -n "s/^$1=//p" "$env" | head -1; }
+  local prefix="${BW_LABEL_PREFIX:-$(conf BW_LABEL_PREFIX)}"; prefix="${prefix:-com.ignited.blender-worker}"
+  local agents="${BW_AGENTS_DIR:-$HOME/Library/LaunchAgents}" uid name
+  uid="$(id -u)"
 
   head1 "常驻服务"
-  local name
-  for name in manager worker agent keepawake; do
-    if launchctl print "gui/$(id -u)/$prefix.$name" 2>/dev/null | grep -q 'state = running'; then
-      pass "$prefix.$name 正在运行"
+  for name in manager worker daemon keepawake; do
+    if launchctl print "gui/$uid/$prefix.$name" 2>/dev/null | grep -q 'state = running'; then
+      pass "$prefix.$name 在运行"
     else
-      fail "$prefix.$name 没有运行" "查看 ~/Library/Logs/render/$name.log，或重跑 deploy/macstudio/install.sh"
+      fail "$prefix.$name 没有在运行" "看日志 ~/Library/Logs/blender-worker/$name.log，或重新运行 install.sh"
     fi
   done
-  if launchctl print "gui/$(id -u)/$prefix.cleanup" >/dev/null 2>&1; then pass "定时清理已注册（每天 04:00）"; else warn "定时清理没有注册"; fi
 
-  head1 "Flamenco"
-  if [ "$(http_code "http://127.0.0.1:$port/api/v3/version")" = 200 ]; then
-    pass "Manager 在 127.0.0.1:$port 响应正常"
-    local workers
-    workers="$(http_body "http://127.0.0.1:$port/api/v3/worker-mgt/workers")"
-    if printf '%s' "$workers" | grep -Eq '"status"[^"]*"(awake|starting)"'; then pass "Worker 在线"; else fail "没有在线的 Worker" "查看 ~/Library/Logs/render/worker.log"; fi
+  head1 "这台机器，以及它到 server 的连接"
+  local py="" item out line
+  py="$(/usr/libexec/PlistBuddy -c 'Print :ProgramArguments:0' "$agents/$prefix.daemon.plist" 2>/dev/null || true)"
+  if [ ! -x "$py" ]; then
+    py=""
+    for item in "$(conf BW_PYTHON)" /usr/bin/python3 /opt/homebrew/bin/python3 /usr/local/bin/python3; do
+      if [ -n "$item" ] && [ -x "$item" ]; then py="$item"; break; fi
+    done
+  fi
+  if [ -z "$py" ] || [ ! -f "$home/bw_daemon.py" ]; then
+    fail "找不到运行 daemon 的 Python，或者 $home/bw_daemon.py 不在了" "重新运行 install.sh"
   else
-    fail "Manager 没有响应" "查看 ~/Library/Logs/render/manager.log"
+    out="$("$py" "$home/bw_daemon.py" check --items-only --env-file "$env" 2>&1)"
+    while IFS= read -r line; do
+      case "$line" in
+        "  通过  "*) pass "${line#  通过  }" ;;
+        "  注意  "*) warn "${line#  注意  }" ;;
+        "  失败  "*) fail "${line#  失败  }" ;;
+        *) printf '%s\n' "$line" ;;
+      esac
+    done <<EOF_CHECK
+$out
+EOF_CHECK
   fi
 
-  head1 "到中转服务器的连接"
-  if check_relay_reachable "${RELAY_URL:-}"; then check_chain "$RELAY_URL"; fi
-  if grep -q 'rejected the token' "$HOME/Library/Logs/render/agent.log" 2>/dev/null && [ "$FAILS" -gt 0 ]; then
-    warn "agent 日志里有密钥被拒绝的记录" "核对 studio.env 的 AGENT_TOKEN 与中转服务器 /etc/render-relay/relay.env 是否一致"
+  head1 "Flamenco Worker 找不找得到 FFmpeg"
+  # 以 Worker 这个服务实际用的 PATH 为准，它不继承终端的 PATH。
+  local svcpath
+  svcpath="$(/usr/libexec/PlistBuddy -c 'Print :EnvironmentVariables:PATH' "$agents/$prefix.worker.plist" 2>/dev/null || true)"
+  if [ -z "$svcpath" ]; then
+    warn "读不到 Flamenco Worker 的服务配置" "重新运行 install.sh"
+  elif PATH="$svcpath" command -v ffmpeg >/dev/null; then
+    pass "找得到：$(PATH="$svcpath" command -v ffmpeg)"
+  else
+    fail "Flamenco Worker 的 PATH 里没有 FFmpeg，预览视频合成不了" "安装 FFmpeg（或设置 BW_FFMPEG_DIR）后重新运行 install.sh"
   fi
 
-  head1 "存储与电源"
-  if [ -d "$storage/renders" ] && [ -w "$storage/renders" ]; then pass "渲染目录可写：$storage/renders"; else fail "渲染目录不存在或不可写：$storage/renders"; fi
-  local free_gb
-  free_gb="$(df -g "$storage" 2>/dev/null | awk 'NR==2 {print $4}')"
-  if [ -n "$free_gb" ]; then
-    if [ "$free_gb" -lt 50 ]; then fail "磁盘只剩 ${free_gb} GB" "清理渲染结果，或调小 RETENTION_DAYS"
-    elif [ "$free_gb" -lt 200 ]; then warn "磁盘剩余 ${free_gb} GB，多个项目同时保留时可能不够"
-    else pass "磁盘剩余 ${free_gb} GB"; fi
-  fi
+  head1 "断电重启后能不能自己恢复"
   if fdesetup status 2>/dev/null | grep -q 'FileVault is On'; then
-    warn "FileVault 已开启：断电重启后需要有人到场解锁，服务不会自动恢复"
+    warn "FileVault 开着：重启后要有人到场解锁，服务才会起来"
   else
-    pass "FileVault 未开启，重启后可以自动登录"
+    pass "FileVault 没有开，重启后可以自动登录"
   fi
   if defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser >/dev/null 2>&1; then
-    pass "已设置自动登录"
+    pass "已经设置了自动登录"
   else
-    warn "没有设置自动登录：重启后要有人登录，服务才会启动" "系统设置 → 用户与群组 → 自动登录"
+    warn "没有设置自动登录：重启后要有人登录，服务才会起来" "系统设置 → 用户与群组 → 自动登录"
   fi
-
-  head1 "GPU"
-  # 读取当前账户的 Blender 偏好设置。Worker 用同一个账户运行，所以看到的是同一份设置。
-  local dev
-  dev="$("$bin" -b --python-expr "
-import bpy
-p = bpy.context.preferences.addons['cycles'].preferences
-p.get_devices()
-used = [d.name for d in p.devices if d.use and d.type != 'CPU']
-print('CYCLES_DEVICE', p.compute_device_type, '|', ', '.join(used))
-" 2>/dev/null | sed -n 's/^CYCLES_DEVICE //p')"
-  case "$dev" in
-    "METAL | "?*) pass "Cycles 使用 Metal GPU：${dev#METAL | }" ;;
-    "") warn "读不到 Blender 的 Cycles 设备设置" "打开 Blender → 偏好设置 → 系统 → Cycles 渲染设备，确认选了 Metal 并勾选了 GPU" ;;
-    *) fail "Cycles 没有启用 GPU（当前：${dev%% |*}）" "打开 Blender → 偏好设置 → 系统 → Cycles 渲染设备，选 Metal 并勾选 GPU。必须用运行服务的这个账户设置" ;;
-  esac
 }
 
-role_relay() {
+# ---------------------------------------------------------------- server
+role_server() {
+  local url="${1:-http://127.0.0.1:8080}"
+  url="${url%/}"
+
   head1 "服务"
-  if systemctl is-active --quiet render-relay 2>/dev/null; then pass "render-relay 正在运行"; else fail "render-relay 没有运行" "journalctl -u render-relay -n 50"; fi
-  local listen port
-  listen="$(sed -n 's/^RELAY_LISTEN=//p' /etc/render-relay/relay.env 2>/dev/null)"
-  port="${listen##*:}"; port="${port:-8080}"
-  head1 "Mac Studio 连接"
-  local body
-  body="$(http_body "http://127.0.0.1:$port/_relay/healthz")"
-  case "$body" in
-    *'"agent_connected":true'*) pass "Mac Studio 已连接" ;;
-    *'"agent_connected":false'*) fail "Mac Studio 没有连接上来" "在 Mac Studio 上运行 doctor.sh studio；确认它能访问本机的 $port 端口" ;;
-    *) warn "本机回环地址不在允许网段内，无法从这里查询连接状态" "在成员机器上运行 doctor.sh member 代替" ;;
+  local code body
+  code="$(http_code "$url/vi/health")"
+  if [ "$code" = 200 ]; then
+    pass "server 在运行：$url"
+  else
+    fail "server 没有响应：$url（状态 ${code:-无}）" "确认服务已经启动、地址和端口没有写错；在 PaaS 上看实例的启动日志"
+    return
+  fi
+
+  head1 "blender worker"
+  code="$(http_code "$url/_relay/healthz")"
+  body="$(http_body "$url/_relay/healthz")"
+  case "$code" in
+    200|503)
+      show_problems "$body"
+      local objects object online=0 total=0 o_slug o_name
+      objects="$(worker_objects "$body")"
+      while IFS= read -r object; do
+        [ -n "$object" ] || continue
+        total=$((total + 1))
+        o_slug="$(json_str "$object" slug)"; o_name="$(json_str "$object" name)"
+        if [ "$(json_bool "$object" online)" = true ]; then
+          pass "$o_slug（$o_name）在线"; online=$((online + 1))
+        else
+          warn "$o_slug（$o_name）离线" "在那台机器上运行 bash ~/blender-worker/doctor.sh blender-worker"
+        fi
+      done <<EOF_WORKERS
+$objects
+EOF_WORKERS
+      if [ "$total" = 0 ]; then
+        fail "还没有 blender worker 连上来" "在渲染用的机器上运行安装脚本，口令填 server 的 BW_TOKEN。server 刚重启时等十几秒，各台会自己连回来"
+      elif [ "$online" = 0 ]; then
+        fail "没有一台 blender worker 在线，现在提交不了任务" "在 blender worker 上运行 bash ~/blender-worker/doctor.sh blender-worker"
+      fi
+      ;;
+    403) warn "这台机器不在 BW_ALLOW 放行的网段里，查不了 blender worker 的状态" "到 server 本机上运行，或把这台机器的网段加进 BW_ALLOW" ;;
+    *) fail "读不到 blender worker 的状态（状态 $code）" ;;
   esac
-  head1 "配置"
-  local allow
-  allow="$(sed -n 's/^RELAY_ALLOW=//p' /etc/render-relay/relay.env 2>/dev/null)"
-  echo "  允许的成员网段：${allow:-（读不到，需要 sudo）}"
-  case "$allow" in *0.0.0.0/0*|*::/0*) fail "允许网段包含全部地址" "改成团队所在网段：sudo deploy/relay/install.sh --allow <网段>" ;; esac
+
+  head1 "看板"
+  code="$(http_code "$url/api/board/v1/board")"
+  body="$(http_body "$url/api/board/v1/board")"
+  case "$code" in
+    200) pass "看板数据读得到，server 版本 $(json_str "$body" version)。网页：$url/_relay/" ;;
+    403) warn "这台机器不在 BW_ALLOW 放行的网段里，看不了看板" "在放行网段里的机器上打开 $url/_relay/" ;;
+    *) fail "看板数据读不到（状态 $code）" "看 server 的日志里是什么原因；转发和提交不受影响" ;;
+  esac
 }
 
 case "${1:-}" in
-  member) shift; role_member "$@" ;;
-  studio) role_studio ;;
-  relay)  role_relay ;;
-  *) sed -n '2,7p' "$0"; exit 2 ;;
+  agent-worker)   shift; role_agent_worker "$@" ;;
+  blender-worker) shift; role_blender_worker "$@" ;;
+  server)         shift; role_server "$@" ;;
+  *) usage ;;
 esac
 
 echo
 if [ "$FAILS" -gt 0 ]; then
-  printf '\033[31m有 %d 项失败\033[0m，%d 项需要注意。\n' "$FAILS" "$WARNS"; exit 1
+  printf '%s有 %d 项失败%s，%d 项需要注意。\n' "$C_BAD" "$FAILS" "$C_0" "$WARNS"; exit 1
 fi
-printf '\033[32m全部通过\033[0m，%d 项需要注意。\n' "$WARNS"
+if [ "$WARNS" -gt 0 ]; then printf '%s全部通过%s，%d 项需要注意。\n' "$C_OK" "$C_0" "$WARNS"
+else printf '%s全部通过。%s\n' "$C_OK" "$C_0"; fi

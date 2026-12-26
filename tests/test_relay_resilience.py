@@ -112,11 +112,18 @@ async def test_rotation_never_drops_a_request(tmp_path: Path) -> None:
                     failures.append(f"{response.status_code} {response.text}")
 
         tasks = [asyncio.create_task(hammer()) for _ in range(4)]
-        await asyncio.sleep(3.0)
-        stop.set()
-        await asyncio.gather(*tasks)
+        try:
+            await asyncio.sleep(3.0)
+            # 正在转发请求的连接要等空下来才会被换掉，全部换完要多久并不固定：继续发请求，直到最初的连接一条不剩
+            await wait_until(
+                lambda: not (first_links & set(env.daemon.client.links)),
+                timeout=20,
+                message="连接应该已经全部换过一轮",
+            )
+        finally:
+            stop.set()
+            await asyncio.gather(*tasks)
         assert not failures, failures[:3]
-        assert not (first_links & set(env.daemon.client.links)), "连接应该已经全部换过一轮"
     finally:
         await env.stop()
 

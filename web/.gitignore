@@ -1,0 +1,15 @@
+node_modules
+.next
+build
+coverage
+release
+next.config.js
+eslint-report.json
+_nfes_types
+logs/
+configgen/
+collectFnInfo.js
+nfes_serviceWorker/
+.injectDir/
+tsconfig.tsbuildinfo
+.DS_Store

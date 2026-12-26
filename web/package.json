@@ -1,0 +1,55 @@
+{
+  "name": "blender-worker-console",
+  "version": "0.3.0",
+  "private": true,
+  "description": "blender worker 的看板（可选，只读）：每台 blender worker 是否在线、它的任务和进度。",
+  "main": "index.js",
+  "engines": {
+    "node": ">=24.22.0 <25"
+  },
+  "packageManager": "npm@11.19.1",
+  "config": {
+    "env": "fat",
+    "proxy-bypass-list": []
+  },
+  "scripts": {
+    "dev": "nfes start NODE_ENV=development NOOPEN=1",
+    "start": "nfes start NODE_ENV=production",
+    "build": "nfes build NODE_ENV=production",
+    "onlinebuild": "nfes onlinebuild NODE_ENV=production",
+    "pub": "nfes pub NODE_ENV=production NOOPEN=1",
+    "test": "NODEENV=test jest",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint --fix .",
+    "lint:check": "eslint .",
+    "ci:verify": "npm run typecheck && npm run lint:check && npm test"
+  },
+  "dependencies": {
+    "@ctrip/nfes": "6.16.1",
+    "react": "18.2.0",
+    "react-dom": "18.2.0"
+  },
+  "overrides": {
+    "@ctrip/ares-agent": "6.3.11"
+  },
+  "devDependencies": {
+    "@babel/plugin-proposal-export-default-from": "^7.23.3",
+    "@babel/plugin-proposal-function-bind": "^7.23.3",
+    "@babel/runtime": "^7.23.8",
+    "@ctrip/trip-common-eslint-rules": "^1.0.6",
+    "@testing-library/jest-dom": "^6.2.0",
+    "@testing-library/react": "^14.1.2",
+    "@testing-library/user-event": "^14.5.2",
+    "@types/jest": "^29.5.11",
+    "@types/node": "^20.11.0",
+    "@types/react": "^18.2.0",
+    "@types/react-dom": "^18.2.0",
+    "babel-plugin-jsx-svg-inject": "^5.0.2",
+    "babel-plugin-wrap-in-js": "^1.1.1",
+    "eslint": "^8.57.0",
+    "jest": "^29.7.0",
+    "jest-environment-jsdom": "^29.7.0",
+    "prettier": "^3.3.3",
+    "typescript": "^4.9.5"
+  }
+}

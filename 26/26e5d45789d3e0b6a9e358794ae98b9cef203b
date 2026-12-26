@@ -1,0 +1,143 @@
+web/src/lib/runtimeConfig.ts
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-22
+web/tars_config/_nfes_appid.rewrite
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-6
+web/components/board/BoardPage.tsx
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-129
+web/.node-version
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1
+web/components/board/Attention.tsx
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-65
+web/src/api/types.ts
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-134
+web/components/ui/Button.tsx
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-59
+web/index.js
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-3
+web/nfes.config.js
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-39
+web/__tests__/mocks/cssModuleMock.js
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-9
+web/.eslintrc.js
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-29
+web/static/favicon.svg
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-4
+web/__tests__/api/client.test.ts
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-299
+web/__tests__/pages/index.workers.test.tsx
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-506
+web/__tests__/helpers/fakeServer.ts
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-121
+web/components/board/JoinGuide.tsx
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-51
+web/tsconfig.json
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-24
+web/components/ui/PageHeader.tsx
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-58
+web/components/ui/Icon.tsx
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-26
+web/app.config.js
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-53
+web/pages/_document.js
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-38
+web/__tests__/mocks/styleMock.js
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1
+web/components/ui/RelativeTime.tsx
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-21
+web/__tests__/components/ui.test.tsx
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-544
+web/package-lock.json
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-22871
+web/src/lib/clipboard.ts
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-25
+web/jest.config.js
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-23
+web/components/board/WorkerCard.tsx
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-160
+web/README.md
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-147
+web/jest.setup.js
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-9
+web/.prettierrc.js
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-44
+web/__tests__/hooks/usePolling.test.tsx
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-304
+web/__tests__/pages/index.states.test.tsx
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-397
+web/src/api/client.ts
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-174
+web/components/ui/Badge.tsx
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-16
+web/components/ui/CopyField.tsx
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-56
+web/src/hooks/usePolling.ts
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-93
+web/src/lib/format.ts
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-97
+web/src/lib/theme.ts
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-85
+web/src/api/index.ts
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-19
+web/__tests__/lib/board.test.ts
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-124
+web/__tests__/api/config.test.ts
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-93
+web/__tests__/helpers/boardPage.tsx
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-138
+web/components/ui/Progress.tsx
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-45
+web/.gitignore
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-15
+web/.npmrc
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-7
+web/components/board/JobLists.tsx
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-175
+web/components/board/board.module.css
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-197
+web/__tests__/api/client.https.test.ts
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-46
+web/__tests__/helpers/fixtures.ts
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-193
+web/components/ui/ui.module.css
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-372
+web/.nvmrc
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1
+web/.babelrc.js
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-33
+web/__tests__/lib/format.test.ts
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-131
+web/components/ui/States.tsx
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-128
+web/components/ui/ExternalLink.tsx
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-19
+web/.eslintignore
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-7
+web/pages/index.tsx
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-10
+web/package.json
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-55
+web/src/api/config.ts
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-38
+web/src/lib/board.ts
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-74
+web/next-env.d.ts
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-5
+web/types.d.ts
+  s_e2e9a1b63b7723::t_6b96b0002f2bf2 1-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.57-trip",
+  "base_commit_sha": "2626e5d45789d3e0b6a9e358794ae98b9cef203b",
+  "prompts": {},
+  "sessions": {
+    "s_e2e9a1b63b7723": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9ff19421-ac9d-4ab2-8d36-9f3b0a280b19",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "wyijun <wyijun@trip.com>"
+    }
+  }
+}

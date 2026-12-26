@@ -2,7 +2,7 @@
 
 用法：blender -b --factory-startup --python smoke/make_scene.py -- <输出目录> [CPU|GPU]
 
-贴图是一个外部文件，用来验证“带贴图的工程能完整传到渲染机”。
+贴图是一个外部文件，用来验证“带贴图的工程能完整传到 blender worker”。
 """
 
 import os
@@ -10,7 +10,7 @@ import sys
 
 import bpy
 
-argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
 out_dir = os.path.abspath(argv[0] if argv else "smoke-scene")
 device = (argv[1] if len(argv) > 1 else "GPU").upper()
 os.makedirs(os.path.join(out_dir, "textures"), exist_ok=True)

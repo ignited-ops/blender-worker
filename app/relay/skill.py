@@ -73,6 +73,6 @@ chmod +x "$DEST/{SKILL_NAME}/scripts/render.py"
 
 echo "已安装到 $DEST/{SKILL_NAME}"
 echo "渲染服务：$SERVER"
-echo "现在可以直接对 agent 说：把这个 Blender 工程渲染一下。"
+echo "现在可以直接对 agent 说：把这个 Blender 工程渲染一下。它会把工程提交给渲染机，不在本机渲染。"
 echo "也可以自己运行：python3 \"$DEST/{SKILL_NAME}/scripts/render.py\" workers"
 """

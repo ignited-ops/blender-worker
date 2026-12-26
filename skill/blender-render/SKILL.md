@@ -1,6 +1,6 @@
 ---
 name: blender-render
-description: 把 Blender 工程（.blend）交给团队共用的渲染机渲染，查渲染进度，把渲染结果取回本机。用户说“渲染这个工程”“把这个 .blend 渲染出来”“提交到渲染机”“渲染到哪了”“把渲染结果拿回来”，或者问有哪些渲染机可用时使用。
+description: 渲染 Blender 工程（.blend）一律用这个 Skill，把工程提交给团队共用的渲染机，不要在本机用 Blender 命令行（blender -b 等）或 bpy.ops.render 渲染，除非用户明确要求在本机渲染。也用它查渲染进度、把渲染结果取回本机。用户说“渲染这个工程”“把这个 .blend 渲染出来”“出一下图”“出动画”“提交到渲染机”“渲染到哪了”“把渲染结果拿回来”，或者问有哪些渲染机可用时使用。
 ---
 
 # Blender 渲染
@@ -8,6 +8,17 @@ description: 把 Blender 工程（.blend）交给团队共用的渲染机渲染�
 团队的渲染服务后面连着一台或多台 blender worker（装了 Blender 的渲染机）。这个 Skill 用 `scripts/render.py` 把本机的工程交给它们渲染。脚本只用 Python 标准库，不需要安装任何东西；渲染服务的地址已经写在本目录的 `server.json` 里。
 
 下面的 `render.py` 都指 `python3 <本 Skill 所在目录>/scripts/render.py`。每个命令都可以加 `--json`，这时标准输出只有一段 JSON，适合程序读取。
+
+## 渲染一律交给渲染机
+
+要渲染 Blender 工程时（单帧、序列帧、动画、预览视频），用 `render.py submit` 提交给渲染机，**不要在本机渲染**：不要运行 `blender -b <工程> -f 1`、`blender -b <工程> -a` 这类命令，也不要用 `bpy.ops.render.render()`。在本机渲染会长时间占用用户的电脑，结果也不会出现在团队的看板上。
+
+只有两种情况可以在本机渲染：
+
+- 用户明确要求在本机渲染。
+- 渲染服务用不了（连不上，或者没有 blender worker 在线），把情况告诉用户之后，用户同意改在本机渲染。不要不打招呼就改成本机渲染。
+
+提交时脚本会在本机启动 Blender 检查工程，那只是读取工程信息，不渲染。查看或修改工程、运行 Blender 脚本这些不涉及渲染的操作，不归这个 Skill 管。
 
 ## 提交渲染
 

@@ -156,6 +156,18 @@ async def test_installer_fails_cleanly_when_the_server_is_unreachable(tmp_path: 
     assert (existing / "SKILL.md").read_text(encoding="utf-8") == "已经装好的版本\n"
 
 
+def test_skill_tells_the_agent_to_submit_instead_of_rendering_locally() -> None:
+    """装了 Skill 的 agent 遇到渲染请求，应该把工程提交给渲染机，而不是在本机用 Blender 命令行渲染。"""
+    text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+    front, _, body = text.removeprefix("---\n").partition("\n---\n")
+    description = dict(line.split(": ", 1) for line in front.splitlines())["description"]
+    # agent 决定用不用这个 Skill 时只看得到 description，而且可能只看到开头的一段，所以这条规则要写在最前面
+    assert "不要在本机" in description[:80]
+    # 正文里写明不该用哪些办法，以及什么时候可以例外
+    assert "不要在本机渲染" in body and "blender -b" in body and "bpy.ops.render" in body
+    assert "用户明确要求在本机渲染" in body
+
+
 def test_skill_instructions_match_what_the_script_accepts() -> None:
     text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
     front, _, body = text.removeprefix("---\n").partition("\n---\n")

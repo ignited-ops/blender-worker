@@ -100,7 +100,7 @@ docker run -d --name blender-worker-server --restart unless-stopped \
 
 存活探测用 `GET /healthz`：它只回答 `OK`，不受 `BW_ALLOW` 限制，适合给负载均衡和容器平台用。镜像里已经配好了 `HEALTHCHECK`。
 
-这个镜像还没有实际构建过，第一次使用时请留意，见[验证情况](#验证情况)。
+CI 每次都会构建这个镜像、启动容器并检查 `/healthz`。上面这条带 `--network host` 和 `--env-file` 的启动命令，以及让 blender worker 连上容器里的 server，还没有实际试过，见[验证情况](#验证情况)。
 
 ### server 重启会怎样
 
@@ -586,13 +586,13 @@ PORT=13000 BW_API_BASE=http://127.0.0.1:18080 npm run dev
 
 ## 验证情况
 
-下面这些已经在一台装有 Blender 5.3.1 和 Flamenco 3.9.3 的 Mac 上验证过：
+下面这些已经验证过。没有特别说明的，都是在一台装有 Blender 5.3.1 和 Flamenco 3.9.3 的 Mac 上做的：
 
 | 内容 | 怎么验证的 |
 |---|---|
 | 转发、自动登记、离线和重连、重名、口令、网段限制、多台 blender worker | 自动化测试，Python 3.12 和 3.13 上都通过 |
 | 看板数据和 server 自带的看板页面 | 自动化测试；另外对着两台模拟的 blender worker 和真实的 Flamenco 看过，任务进度随渲染更新 |
-| 单独部署的看板前端 | 类型检查、代码规范、排版和单元测试，Node.js 22 和 24 上都通过；另外做了正式构建并启动，在浏览器里对着运行中的 server 看过：任务进度、320 到 1440 像素宽度下的排版、server 停掉和重启时的提示与自动恢复 |
+| 单独部署的看板前端 | 类型检查、代码规范、排版和单元测试，Node.js 22 和 24 上都通过；另外做了正式构建并启动，在浏览器里对着运行中的 server 看过：任务进度、320 到 1440 像素宽度下的排版、server 停掉和重启时的提示与自动恢复。这些检查和构建在 GitHub Actions 的 Linux 机器上也通过了 |
 | Flamenco Worker 被标成 error 后自动恢复 | 自动化测试；另外在真实的 Flamenco 上演练过：让两台同时出现这种情况，daemon 带自动唤醒的那一台十秒左右就接着渲染，不带的那一台一直停着，换上新的 daemon 后也恢复了 |
 | Skill 的脚本：检查、选机、上传、提交、查进度、取回 | 自动化测试，系统自带的 Python 3.9 上也跑过；提交前检查用真的 Blender 跑过 |
 | Skill 的下载和一行安装 | 自动化测试；另外对着运行中的 server 实际安装并使用过 |
@@ -604,15 +604,16 @@ PORT=13000 BW_API_BASE=http://127.0.0.1:18080 npm run dev
 | daemon 经 HTTPS 连接，证书由自签的 CA 签发 | 自动化测试 |
 | 自检脚本的 server 和 agent-worker 两个角色 | 自动化测试；真实环境里也跑过 |
 | 安装脚本生成的文件，装出来的 daemon 不用登记就能连上 server | 自动化测试（在临时目录里运行安装脚本，不注册常驻服务） |
+| 用 Docker 构建镜像并启动 server | 在 GitHub Actions 的 Linux 机器上：构建镜像，启动容器，`/healthz` 正常 |
+| 从公开的包源安装 | 两份锁文件里的每一个包，都和 PyPI、npm 公开源上的校验值逐个对过。在 GitHub Actions 上从公开源实际安装过：看板前端的全部依赖，以及 server 运行需要的依赖（构建镜像时） |
 
 下面这些**还没有验证**，上线时需要确认：
 
 | 内容 | 说明 |
 |---|---|
-| 用 Docker 部署 | `Dockerfile` 还没有实际构建和运行过 |
-| 在 Linux 上运行 server | 开发和测试都是在 macOS 上做的。CI 会在 Linux 上构建镜像并启动容器，但自动化测试只在 macOS 上跑 |
-| GitHub Actions 上的自动检查 | `.github/workflows/ci.yml` 还没有在 GitHub 上实际跑过 |
-| 从公开的包源安装 | 两份锁文件里的每一个包，都和 PyPI、npm 公开源上的校验值逐个对过；但开发用的机器访问不了公开源，没有从公开源实际安装过 |
+| 用 Docker 部署后的实际使用 | 镜像的构建和启动在 CI 里验证过，但没有按本文的方式（`--network host` 加 `.env`）启动过，也没有让 blender worker 连上容器里的 server |
+| 在 Linux 上运行 server | server 在 Linux 的容器里能启动并响应 `/healthz`（CI），但自动化测试只在 macOS 上跑，转发、看板这些功能没有在 Linux 上测过 |
+| 后端的自动化测试在 GitHub 的机器上 | 这些测试放在 macOS 机器上跑。第一次运行时 GitHub 没有分配到 macOS 机器，测试没有开始，安装测试和代码检查工具这一步也就没有执行。之后的结果看本文开头的 CI 徽章 |
 | 网关或反向代理 | 是否支持 WebSocket，对请求大小和时长的限制。部署后跑一遍冒烟测试就能知道 |
 | 安装脚本注册常驻服务 | 生成的服务配置检查过格式，但这一版脚本没有在真机上实际注册过常驻服务，也没有做过重启恢复的测试。自检脚本的 blender-worker 角色因此也没有实际跑过 |
 | 在 Blender 界面里点击插件 | 插件的连接和提交是用脚本调用的，走的是同一段插件代码，但没有在界面上点过 |
